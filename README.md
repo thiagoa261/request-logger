@@ -1,77 +1,141 @@
-# Request Logger
+# 📡 Request Logger
 
-Ferramenta sem login para depurar integrações HTTP. O dev cria uma sala temporária, aponta a integração para a URL dela e vê em tempo real os headers e o body que chegaram, além da resposta devolvida.
+Aplicação web para inspecionar requisições HTTP em **tempo real**. Crie uma sala temporária, aponte sua integração para a URL gerada e acompanhe tudo o que ela envia.
 
-- `api/`: Nest, Drizzle, Postgres e Socket.IO
-- `app/`: Nuxt e Nuxt UI
+## ✨ Funcionalidades
 
-## Rodar localmente
+- **Captura completa** — Qualquer método, caminho, query, headers e body
+- **Tempo real** — As requisições aparecem na tela assim que chegam
+- **Resposta configurável** — Defina o status, os headers e o body que a sala devolve
+- **Salas públicas ou privadas** — Acesso livre ou protegido por senha
+- **Expiração automática** — Salas de 5 minutos a 5 horas, removidas com todo o histórico
+- **Bodies grandes** — Até 50 MB por requisição, com download
 
-Requisitos: Node 24 ou mais novo, Bun, pnpm e Docker.
+## 🛠️ Tech Stack
+
+| Camada   | Tecnologia                                |
+| -------- | ----------------------------------------- |
+| Frontend | **Nuxt 4**, Nuxt UI, TailwindCSS 4, Vue 3 |
+| Backend  | **NestJS**, Drizzle, Socket.IO, JWT       |
+| Banco    | **PostgreSQL**                            |
+| Runtime  | **Bun**                                   |
+| Deploy   | **Docker**                                |
+
+## 📁 Estrutura do Projeto
+
+```
+request-logger/
+├── api/                  # 🛠️ Backend (NestJS)
+│   ├── dev/              # 🐳 Containers de desenvolvimento
+│   ├── drizzle/          # 🗃️ Migrations
+│   ├── src/
+│   │   ├── capture/      # 📥 Captura das requisições
+│   │   ├── realtime/     # 🌐 Gateway WebSocket
+│   │   ├── requests/     # 📜 Histórico da sala
+│   │   └── rooms/        # 🚪 Salas e resposta configurada
+│   ├── test/             # 🧪 Testes de ponta a ponta
+│   └── Dockerfile        # 🐳 Dockerfile da API
+├── app/                  # 💻 Frontend (Nuxt 4)
+│   ├── app/
+│   │   ├── components/   # 🧱 Componentes
+│   │   ├── composables/  # 🔌 API, sala e tempo real
+│   │   ├── pages/        # 🗂️ Páginas (home + sala)
+│   │   └── types/        # 🧩 Tipos
+│   └── Dockerfile        # 🐳 Dockerfile do Frontend
+├── docker-compose.yml    # 🔧 Orquestração Docker Compose
+└── .env.example          # 🧩 Exemplo de variáveis de ambiente
+```
+
+## 🚀 Começando
+
+### Pré-requisitos
+
+- [Bun](https://bun.sh/) >= 1.5
+- [Node.js](https://nodejs.org/) >= 24.9
+- [Docker](https://www.docker.com/)
+
+### Variáveis de Ambiente
+
+Copie o `.env.example` de cada pasta para `.env` e ajuste os valores.
+
+**Raiz** (`.env`):
+
+```env
+APP_PORT=3001
+API_PORT=3000
+```
+
+**API** (`api/.env`):
+
+```env
+PORT=3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=request_logger
+DB_PASSWORD=request_logger
+DB_NAME=request_logger
+JWT_SECRET="sua-chave-secreta"  # mínimo de 32 caracteres
+TRUST_PROXY=loopback
+MAX_BODY_BYTES=52428800
+```
+
+**App** (`app/.env`):
+
+```env
+NUXT_PUBLIC_API_BASE=http://localhost:3000
+```
+
+### Instalação Local
 
 ```bash
-# API em http://localhost:3333
+# API
 cd api
-cp .env.example .env    # troque o JWT_SECRET
 bun install
-bun run dev:up          # sobe Postgres e Redis
+bun run dev:up       # PostgreSQL no Docker
 bun run db:migrate
-bun run start:dev
+bun run start:dev    # http://localhost:3000
 
-# App em http://localhost:3000, em outro terminal
+# APP
 cd app
-cp .env.example .env
-pnpm install
-pnpm dev
+bun install
+bun run dev          # http://localhost:3001
 ```
 
-O Redis sobe junto, mas a API ainda não o usa. Ele passa a ser necessário com duas ou mais instâncias, para sincronizar o Socket.IO e o limite de requisições.
-
-## Como funciona
-
-| Item | Valor |
-| --- | --- |
-| Duração da sala | de 5 minutos a 5 horas |
-| Requisições guardadas | as 500 mais recentes, somando até 500 MB de bodies |
-| Body recebido | até 50 MB; o que passar é cortado e marcado como truncado |
-| Resposta da sala | uma só, com status, headers e body configuráveis (até 256 KB) |
-| Limites por IP | 10 salas, 5 tentativas de senha e 300 capturas por minuto |
-
-Quem consegue abrir a sala pode configurar a resposta e excluí-la. A senha protege a visualização; o envio é livre.
-
-Os headers `Connection`, `Content-Length`, `Content-Security-Policy`, `Keep-Alive`, `Set-Cookie`, `Trailer`, `Transfer-Encoding` e `Upgrade` não podem ser configurados na resposta. Toda resposta de captura leva `Content-Security-Policy: sandbox`, para que um HTML configurado por alguém não rode como se fosse o app.
-
-O preflight de CORS do navegador é respondido automaticamente e não aparece no histórico. Um `OPTIONS` comum aparece.
-
-A tabela `audit_logs` guarda método, caminho sem query, IP e horário de cada captura por 30 dias, mesmo depois que a sala é apagada.
-
-## Variáveis de ambiente
-
-| API | Padrão | Uso |
-| --- | --- | --- |
-| `PORT` | `3333` | Porta HTTP |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `DB_PORT=5432` | Conexão com o Postgres |
-| `JWT_SECRET` | obrigatória | Assina o acesso às salas privadas (mínimo de 32 caracteres) |
-| `TRUST_PROXY` | `loopback` | Endereço do proxy confiável |
-| `MAX_BODY_BYTES` | `52428800` | Tamanho máximo guardado de cada body |
-
-| App | Padrão | Uso |
-| --- | --- | --- |
-| `NUXT_PUBLIC_API_BASE` | vazio | Endereço da API; vazio quando está no mesmo domínio |
-
-## Testes
+### Docker
 
 ```bash
-cd api
-bun run test        # unitários
-bun run test:e2e    # usa o banco request_logger_test do Postgres local
+# Na raiz do projeto
+docker compose up -d --build
 ```
 
-A suíte e2e inclui o teste de contrato: valida as respostas reais da API com os schemas que o app usa, em `app/app/types/api.ts`.
+O PostgreSQL não faz parte do compose: configure em `api/.env` um banco acessível pelos containers. As migrations são aplicadas ao iniciar a API.
 
-## Produção
+## 📬 Exemplo de Uso
 
-- No mesmo domínio, encaminhe `/api` para a API, com upgrade de WebSocket, e o restante para o app.
-- Configure `TRUST_PROXY` com o endereço do proxy. Sem isso, o limite por IP trata todos os usuários como um só.
-- Deixe o limite de body do proxy acima de 50 MB (60 MB, por exemplo). Senão ele recusa a requisição antes de ela ser registrada.
-- O histórico mostra os headers como chegaram à API, incluindo os que o proxy acrescentar.
+```bash
+curl -X POST "http://localhost:3000/api/<id-da-sala>/webhooks/pedido" \
+  -H "Content-Type: application/json" \
+  -d '{"evento": "pedido.pago"}'
+```
+
+## 🔗 Endpoints
+
+| Método          | Rota                                   | Descrição                       |
+| --------------- | -------------------------------------- | ------------------------------- |
+| `POST`          | `/api/rooms`                           | Cria uma sala                   |
+| `GET`           | `/api/rooms/:roomId`                   | Dados da sala                   |
+| `POST`          | `/api/rooms/:roomId/access`            | Acessa uma sala privada         |
+| `DELETE`        | `/api/rooms/:roomId`                   | Exclui a sala                   |
+| `GET`           | `/api/rooms/:roomId/response`          | Consulta a resposta configurada |
+| `PUT`           | `/api/rooms/:roomId/response`          | Altera a resposta configurada   |
+| `GET`           | `/api/rooms/:roomId/requests`          | Lista as requisições            |
+| `GET`           | `/api/rooms/:roomId/requests/:id`      | Detalhe de uma requisição       |
+| `GET`           | `/api/rooms/:roomId/requests/:id/body` | Download do body                |
+| Qualquer método | `/api/:roomId/*`                       | Captura uma requisição          |
+
+## 📡 Eventos WebSocket
+
+| Evento             | Direção       | Descrição                 |
+| ------------------ | ------------- | ------------------------- |
+| `request:captured` | API → Cliente | Nova requisição capturada |
+| `room:closed`      | API → Cliente | Sala expirada ou excluída |
