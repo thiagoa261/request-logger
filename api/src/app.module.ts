@@ -41,6 +41,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
+      setHeaders: false,
       throttlers: [{ ttl: minutes(1), limit: 300 }],
       errorMessage: 'Muitas requisições. Tente de novo em instantes.',
     }),

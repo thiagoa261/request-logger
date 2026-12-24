@@ -96,6 +96,7 @@ describe('Captura (e2e)', () => {
     });
     expect(res).toMatchObject({ status: 200, body: '{"ok":true}' });
     expect(res.headers['content-type']).toBe('application/json');
+    expect(Object.keys(res.headers).join()).not.toContain('ratelimit');
 
     const detail = await last();
     expect(detail).toMatchObject({
