@@ -10,6 +10,7 @@ describe('readBody', () => {
       body: Buffer.from('abcdef'),
       size: 6,
       truncated: false,
+      refused: false,
     });
   });
 
@@ -18,6 +19,7 @@ describe('readBody', () => {
       body: Buffer.from('abcd'),
       size: 9,
       truncated: true,
+      refused: false,
     });
   });
 
@@ -26,6 +28,7 @@ describe('readBody', () => {
       body: Buffer.alloc(0),
       size: 0,
       truncated: false,
+      refused: false,
     });
   });
 });

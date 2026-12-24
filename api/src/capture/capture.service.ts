@@ -7,6 +7,11 @@ import { RequestsService } from '../requests/requests.service.js';
 import { RoomsService } from '../rooms/rooms.service.js';
 import { capturedUrl } from './capture-url.js';
 import { readBody, type ReceivedBody } from './read-body.js';
+import {
+  type MemoryReservation,
+  ReceivingMemory,
+  receivingMemoryFull,
+} from './receiving-memory.js';
 
 const STATUSES_WITHOUT_BODY = new Set([204, 205, 304]);
 
@@ -22,18 +27,35 @@ export class CaptureService {
     private readonly rooms: RoomsService,
     private readonly requests: RequestsService,
     private readonly config: ConfigService<Env, true>,
+    private readonly memory: ReceivingMemory,
   ) {}
 
   async capture(roomId: string, req: Request, res: Response): Promise<void> {
     const receivedAt = new Date();
     const ip = (req.ip ?? '').replace(/^::ffff:/, '');
     const room = await this.rooms.findActive(roomId);
-    const received = await this.receive(req);
-    if (!received) return;
+    const reservation = this.memory.reserve(ip);
+    try {
+      const received = await this.receive(req, reservation);
+      if (!received) return;
+      if (received.refused) throw receivingMemoryFull();
+      await this.reply(room, received, { ip, receivedAt }, req, res);
+    } finally {
+      reservation.release();
+    }
+  }
+
+  private async reply(
+    room: Room,
+    received: ReceivedBody,
+    { ip, receivedAt }: { ip: string; receivedAt: Date },
+    req: Request,
+    res: Response,
+  ): Promise<void> {
     const responseBody = this.prepareResponse(room, req, res);
 
     const record = this.requests.record({
-      roomId,
+      roomId: room.id,
       method: req.method,
       url: capturedUrl(req.originalUrl),
       ip,
@@ -56,11 +78,15 @@ export class CaptureService {
   }
 
   /** Devolve `undefined` se o cliente desistiu no meio do envio. */
-  private async receive(req: Request): Promise<ReceivedBody | undefined> {
+  private async receive(
+    req: Request,
+    reservation: MemoryReservation,
+  ): Promise<ReceivedBody | undefined> {
     try {
       return await readBody(
         req,
         this.config.get('MAX_BODY_BYTES', { infer: true }),
+        (bytes) => reservation.add(bytes),
       );
     } catch (error) {
       if (!req.complete) return undefined;

@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuditService } from '../audit/audit.service.js';
@@ -13,6 +14,8 @@ import {
   RequestsRepository,
   ROOM_LIMITS,
 } from './requests.repository.js';
+
+const BODY_CHUNK_BYTES = 4 * 1024 * 1024;
 
 export interface RequestDetail extends RequestSummary {
   ip: string;
@@ -77,9 +80,27 @@ export class RequestsService {
     };
   }
 
-  async body(roomId: string, id: number): Promise<Buffer> {
-    const body = await this.repository.findBody(roomId, id);
-    if (!body) throw new NotFoundException('Requisição não encontrada');
-    return body;
+  async body(
+    roomId: string,
+    id: number,
+  ): Promise<{ size: number; content: Readable }> {
+    const size = await this.repository.findBodySize(roomId, id);
+    if (size === undefined) {
+      throw new NotFoundException('Requisição não encontrada');
+    }
+    return { size, content: Readable.from(this.bodyChunks(roomId, id, size)) };
+  }
+
+  private async *bodyChunks(roomId: string, id: number, size: number) {
+    for (let start = 0; start < size; start += BODY_CHUNK_BYTES) {
+      const chunk = await this.repository.findBodyChunk(
+        roomId,
+        id,
+        start,
+        BODY_CHUNK_BYTES,
+      );
+      if (!chunk) throw new Error('Requisição excluída durante o download');
+      yield chunk;
+    }
   }
 }

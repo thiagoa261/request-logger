@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { auditLogs, capturedRequests, rooms } from '../src/database/schema.js';
 import { RequestsRepository } from '../src/requests/requests.repository.js';
+import { RequestsService } from '../src/requests/requests.service.js';
 import { createApp } from './create-app.js';
 import { createRoom, dbOf, randomIp, type TestRoom } from './helpers.js';
 
@@ -404,5 +405,89 @@ describe('Captura (e2e)', () => {
     await get('', anonymous).expect(401);
     await get(`/${summary.id}`, anonymous).expect(401);
     await get(`/${summary.id}/body`, anonymous).expect(401);
+  });
+
+  it('registra requisição que pede upgrade de protocolo', async () => {
+    const res = await send(room.id, {
+      headers: {
+        Connection: 'Upgrade, HTTP2-Settings',
+        Upgrade: 'h2c',
+        'HTTP2-Settings': 'AAMAAABkAAQAoAAAAAIAAAAA',
+      },
+      body: 'oi',
+    });
+    expect(res.status).toBe(200);
+    const detail = await last();
+    expect(detail.body.content).toBe('oi');
+    expect(detail.headers).toContainEqual(['Upgrade', 'h2c']);
+  });
+
+  it('lê o body do banco em partes', async () => {
+    const body = randomBytes(9 * MiB);
+    await send(room.id, { body });
+    const { id } = await last();
+
+    const { size, content } = await app.get(RequestsService).body(room.id, id);
+    const chunks: Buffer[] = [];
+    for await (const chunk of content) chunks.push(chunk as Buffer);
+    expect(size).toBe(body.length);
+    expect(Math.max(...chunks.map(({ length }) => length))).toBeLessThanOrEqual(
+      4 * MiB,
+    );
+    expect(body.equals(Buffer.concat(chunks))).toBe(true);
+  });
+
+  it('limita downloads de body por IP', async () => {
+    await send(room.id, { body: 'oi' });
+    const { id } = await last();
+    const ip = randomIp();
+    const download = () => get(`/${id}/body`).set('X-Forwarded-For', ip);
+
+    for (let i = 0; i < 30; i++) await download().expect(200);
+    await download().expect(429);
+  });
+
+  it('recusa com 503 quando um IP já ocupa a memória de recebimento', async () => {
+    const config = app.get(ConfigService);
+    const original = config.get('MAX_BODY_BYTES');
+    config.set('MAX_BODY_BYTES', MiB);
+    const ip = randomIp();
+    const { port } = app.getHttpServer().address() as AddressInfo;
+    const slowUpload = () => {
+      const req = http.request({
+        port,
+        host: '127.0.0.1',
+        path: `/api/${room.id}`,
+        method: 'POST',
+        headers: { 'X-Forwarded-For': ip, 'Content-Length': MiB },
+      });
+      const status = new Promise<number>((resolve, reject) => {
+        req.on('error', reject);
+        req.on('response', (res) => {
+          res.resume();
+          resolve(res.statusCode!);
+        });
+      });
+      req.write(Buffer.alloc(MiB - 1));
+      return { status, finish: () => req.end('x') };
+    };
+    const small = (from: string) =>
+      send(room.id, { headers: { 'X-Forwarded-For': from }, body: 'pequeno' });
+
+    try {
+      const uploads = [slowUpload(), slowUpload(), slowUpload()];
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      expect((await small(ip)).status).toBe(503);
+      expect((await small(randomIp())).status).toBe(200);
+
+      uploads.forEach(({ finish }) => finish());
+      expect(await Promise.all(uploads.map(({ status }) => status))).toEqual([
+        200, 200, 200,
+      ]);
+      expect((await small(ip)).status).toBe(200);
+    } finally {
+      config.set('MAX_BODY_BYTES', original);
+    }
   });
 });

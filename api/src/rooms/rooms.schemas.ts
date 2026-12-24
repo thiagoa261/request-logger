@@ -19,21 +19,33 @@ const MAX_RESPONSE_BODY_BYTES = 256 * 1024;
 
 // Controlados pelo servidor: quebrariam a conexão ou a proteção da origem do app.
 const FORBIDDEN_HEADERS = new Set([
+  'alt-svc',
+  'clear-site-data',
   'connection',
   'content-length',
   'content-security-policy',
   'keep-alive',
+  'nel',
+  'report-to',
+  'reporting-endpoints',
+  'service-worker-allowed',
   'set-cookie',
+  'strict-transport-security',
   'trailer',
   'transfer-encoding',
   'upgrade',
+  'x-sendfile',
 ]);
+const FORBIDDEN_PREFIX = 'x-accel-';
+
+const isForbidden = (name: string) =>
+  FORBIDDEN_HEADERS.has(name) || name.startsWith(FORBIDDEN_PREFIX);
 
 const headerName = z
   .string()
   .max(256, 'Nome de header grande demais')
   .regex(/^[\w!#$%&'*+.^`|~-]+$/, 'Nome de header inválido')
-  .refine((name) => !FORBIDDEN_HEADERS.has(name.toLowerCase()), {
+  .refine((name) => !isForbidden(name.toLowerCase()), {
     error: ({ input }) => `O header ${String(input)} não pode ser configurado`,
   });
 

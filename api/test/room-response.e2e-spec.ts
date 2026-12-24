@@ -65,6 +65,15 @@ describe('Resposta da sala (e2e)', () => {
     'Set-Cookie',
     'content-security-policy',
     'Trailer',
+    'NEL',
+    'Report-To',
+    'Reporting-Endpoints',
+    'Clear-Site-Data',
+    'Strict-Transport-Security',
+    'Alt-Svc',
+    'Service-Worker-Allowed',
+    'X-Accel-Redirect',
+    'X-Sendfile',
   ])('recusa o header %s', async (name) => {
     const res = await put(room, { ...valid, headers: [[name, '1']] });
     expect(res.status).toBe(400);

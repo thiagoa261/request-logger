@@ -115,12 +115,27 @@ export class RequestsRepository {
     return request;
   }
 
-  async findBody(roomId: string, id: number): Promise<Buffer | undefined> {
+  async findBodySize(roomId: string, id: number): Promise<number | undefined> {
     const [request] = await this.db
-      .select({ body: capturedRequests.body })
+      .select({ size: sql<number>`octet_length(${capturedRequests.body})` })
       .from(capturedRequests)
       .where(this.belongsTo(roomId, id));
-    return request?.body;
+    return request?.size;
+  }
+
+  async findBodyChunk(
+    roomId: string,
+    id: number,
+    start: number,
+    length: number,
+  ): Promise<Buffer | undefined> {
+    const [request] = await this.db
+      .select({
+        chunk: sql<Buffer>`substring(${capturedRequests.body} from ${start + 1}::int for ${length}::int)`,
+      })
+      .from(capturedRequests)
+      .where(this.belongsTo(roomId, id));
+    return request?.chunk;
   }
 
   private belongsTo(roomId: string, id: number) {

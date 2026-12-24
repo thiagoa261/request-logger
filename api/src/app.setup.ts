@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -18,6 +19,12 @@ export function setupApp(app: NestExpressApplication): void {
 
   app.set('trust proxy', config.get('TRUST_PROXY', { infer: true }));
   app.disable('x-powered-by');
+
+  // Só o Socket.IO faz upgrade: nas outras rotas a conexão cairia sem resposta.
+  Object.assign(app.getHttpServer(), {
+    shouldUpgradeCallback: (req: IncomingMessage) =>
+      req.url?.startsWith('/api/socket.io') ?? false,
+  });
 
   app.enableCors((req: Request, callback) =>
     callback(null, {
