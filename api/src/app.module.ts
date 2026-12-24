@@ -7,6 +7,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { type Env, validateEnv } from './config/env.js';
+import { RoomsModule } from './rooms/rooms.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -34,6 +35,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       throttlers: [{ ttl: minutes(1), limit: 300 }],
       errorMessage: 'Muitas requisições. Tente de novo em instantes.',
     }),
+    RoomsModule,
   ],
 })
 export class AppModule {}
