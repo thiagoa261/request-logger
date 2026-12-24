@@ -9,7 +9,7 @@ const curl = `curl -X POST "${captureUrl}/teste" -H "Content-Type: application/j
 const selectedId = ref<number>()
 const openedIds = ref(new Set<number>())
 
-const { requests, isLoaded, isConnected, failure } = useRoomRequests({
+const { requests, isLoaded, isConnected, failure, refresh } = useRoomRequests({
   roomId: props.room.id,
   accessToken: props.accessToken,
   onClosed: () => emit('closed'),
@@ -29,8 +29,6 @@ async function loadResponse() {
     response.value = undefined
   }
 }
-// Outra pessoa na sala pode ter mudado a resposta: busca de novo ao abrir o formulário.
-watch(isEditingResponse, isOpen => isOpen && loadResponse())
 watch(isConnected, connected => connected && loadResponse())
 
 function select(id: number) {
@@ -60,6 +58,21 @@ function select(id: number) {
         />
       </template>
     </RoomHeader>
+
+    <div
+      v-if="failure && isLoaded"
+      role="alert"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-default bg-muted px-4 py-2 text-sm text-highlighted lg:px-6"
+    >
+      <p>O histórico pode estar incompleto. {{ failure }}</p>
+      <UButton
+        label="Tentar de novo"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        @click="refresh"
+      />
+    </div>
 
     <main
       v-if="requests.length"
@@ -121,20 +134,27 @@ function select(id: number) {
           class="mt-8"
         />
       </div>
-      <p
+      <div
         v-else
         role="status"
-        class="text-sm text-muted"
+        class="flex flex-col items-start gap-3 text-sm text-muted"
       >
-        {{ failure || 'Carregando requisições' }}
-      </p>
+        <p>{{ failure || 'Carregando requisições' }}</p>
+        <UButton
+          v-if="failure && isConnected"
+          label="Tentar de novo"
+          color="neutral"
+          variant="outline"
+          @click="refresh"
+        />
+      </div>
     </main>
 
     <RoomResponseForm
       v-model:open="isEditingResponse"
       :room-id="room.id"
       :access-token="accessToken"
-      :response="response"
+      @loaded="response = $event"
       @saved="response = $event"
     />
   </div>

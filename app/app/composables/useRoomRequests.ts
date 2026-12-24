@@ -19,8 +19,10 @@ export function useRoomRequests({ roomId, accessToken, onClosed, onRejected }: R
   const failure = ref('')
   let socket: Socket | undefined
   let retry: ReturnType<typeof setTimeout> | undefined
+  let refreshRetry: ReturnType<typeof setTimeout> | undefined
 
   async function refresh() {
+    clearTimeout(refreshRetry)
     try {
       const list = await api<RequestSummary[]>(`/api/rooms/${roomId}/requests`, { accessToken })
       // A listagem é a verdade; só o que chegou depois dela vem do estado atual.
@@ -31,6 +33,8 @@ export function useRoomRequests({ roomId, accessToken, onClosed, onRejected }: R
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) return onClosed()
       failure.value = (error as Error).message
+      clearTimeout(refreshRetry)
+      if (socket?.connected) refreshRetry = setTimeout(refresh, RETRY_DELAY)
     }
   }
 
@@ -63,6 +67,7 @@ export function useRoomRequests({ roomId, accessToken, onClosed, onRejected }: R
 
   onBeforeUnmount(() => {
     clearTimeout(retry)
+    clearTimeout(refreshRetry)
     socket?.disconnect()
   })
 

@@ -4,9 +4,8 @@ import type { RoomResponse } from '~/types/api'
 const props = defineProps<{
   roomId: string
   accessToken?: string
-  response?: RoomResponse
 }>()
-const emit = defineEmits<{ saved: [response: RoomResponse] }>()
+const emit = defineEmits<{ loaded: [response: RoomResponse], saved: [response: RoomResponse] }>()
 const isOpen = defineModel<boolean>('open', { required: true })
 
 const SHORTCUTS = [200, 201, 400, 401, 404, 500]
@@ -17,19 +16,35 @@ const headers = ref<{ key: number, name: string, value: string }[]>([])
 const body = ref('')
 const errors = ref<string[]>([])
 const isSaving = ref(false)
+const isReady = ref(false)
+const loadFailure = ref('')
+let loading = 0
 let nextKey = 0
 
 const addHeader = (name = '', value = '') =>
   headers.value.push({ key: nextKey++, name, value })
 
-watch(() => [isOpen.value, props.response] as const, ([open, response]) => {
-  if (!open || !response) return
-  status.value = response.status
-  headers.value = []
-  response.headers.forEach(([name, value]) => addHeader(name, value))
-  body.value = response.body
+async function load() {
+  const current = ++loading
+  isReady.value = false
+  loadFailure.value = ''
   errors.value = []
-}, { immediate: true })
+  try {
+    const response = await api<RoomResponse>(`/api/rooms/${props.roomId}/response`, {
+      accessToken: props.accessToken
+    })
+    if (current !== loading) return
+    status.value = response.status
+    headers.value = []
+    response.headers.forEach(([name, value]) => addHeader(name, value))
+    body.value = response.body
+    isReady.value = true
+    emit('loaded', response)
+  } catch (error) {
+    if (current === loading) loadFailure.value = (error as Error).message
+  }
+}
+watch(isOpen, open => open && load(), { immediate: true })
 
 const language = computed(() => {
   const contentType = headers.value.find(({ name }) => name.toLowerCase() === 'content-type')?.value
@@ -71,7 +86,22 @@ async function save() {
     :ui="{ content: 'sm:max-w-xl', footer: 'justify-end' }"
   >
     <template #body>
+      <div
+        v-if="!isReady"
+        role="status"
+        class="flex flex-col items-start gap-3 text-sm text-muted"
+      >
+        <p>{{ loadFailure || 'Carregando a resposta atual' }}</p>
+        <UButton
+          v-if="loadFailure"
+          label="Tentar de novo"
+          color="neutral"
+          variant="outline"
+          @click="load"
+        />
+      </div>
       <form
+        v-else
         id="room-response"
         class="flex flex-col gap-6"
         @submit.prevent="save"
@@ -180,6 +210,7 @@ async function save() {
         form="room-response"
         label="Salvar resposta"
         :loading="isSaving"
+        :disabled="!isReady"
       />
     </template>
   </USlideover>
