@@ -8,8 +8,11 @@ export default defineConfig({
     globalSetup: './test/global-setup.ts',
     include: ['**/*.e2e-spec.ts'],
     env: {
-      DATABASE_URL:
-        'postgres://request_logger:request_logger@localhost:5432/request_logger_test',
+      DB_HOST: 'localhost',
+      DB_PORT: '5432',
+      DB_USER: 'request_logger',
+      DB_PASSWORD: 'request_logger',
+      DB_NAME: 'request_logger_test',
       JWT_SECRET: 'segredo-usado-somente-nos-testes-e2e',
     },
   },

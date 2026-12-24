@@ -6,7 +6,9 @@ import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { CaptureModule } from './capture/capture.module.js';
 import { type Env, validateEnv } from './config/env.js';
+import { RequestsModule } from './requests/requests.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -26,7 +28,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
         drizzle,
-        connection: config.get('DATABASE_URL', { infer: true }),
+        connection: {
+          host: config.get('DB_HOST', { infer: true }),
+          port: config.get('DB_PORT', { infer: true }),
+          user: config.get('DB_USER', { infer: true }),
+          password: config.get('DB_PASSWORD', { infer: true }),
+          database: config.get('DB_NAME', { infer: true }),
+        },
       }),
     }),
     EventEmitterModule.forRoot(),
@@ -36,6 +44,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       errorMessage: 'Muitas requisições. Tente de novo em instantes.',
     }),
     RoomsModule,
+    RequestsModule,
+    CaptureModule,
   ],
 })
 export class AppModule {}

@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request } from 'express';
+import { routeToRoom } from './capture/capture-url.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
 import { jsonBody } from './common/json-body.js';
 import { ResponseInterceptor } from './common/response.interceptor.js';
@@ -28,6 +29,7 @@ export function setupApp(app: NestExpressApplication): void {
   );
   // Só a API de salas interpreta JSON: a captura precisa do body intacto.
   app.use('/api/rooms', ...jsonBody());
+  app.use(routeToRoom);
 
   app.useGlobalPipes(createValidationPipe());
   app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
