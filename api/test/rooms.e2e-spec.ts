@@ -35,9 +35,12 @@ describe('Salas (e2e)', () => {
     expect(accessToken).toBeNull();
   });
 
-  it.each([4, 301, 10.5])('recusa duração de %s minutos', async (durationMinutes) => {
-    await post({ durationMinutes }).expect(400);
-  });
+  it.each([4, 301, 10.5])(
+    'recusa duração de %s minutos',
+    async (durationMinutes) => {
+      await post({ durationMinutes }).expect(400);
+    },
+  );
 
   it('aceita os limites de 5 e 300 minutos', async () => {
     await post({ durationMinutes: 5 }).expect(201);

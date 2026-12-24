@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { minutes, Throttle, ThrottlerGuard } from '@nestjs/throttler';
@@ -17,6 +18,8 @@ import {
   accessRoomSchema,
   type CreateRoomInput,
   createRoomSchema,
+  type RoomResponse,
+  roomResponseSchema,
 } from './rooms.schemas.js';
 import { RoomsService } from './rooms.service.js';
 
@@ -62,5 +65,15 @@ export class RoomsController {
   @ResponseMessage('Resposta da sala')
   getResponse(@Param('roomId') roomId: string) {
     return this.rooms.getResponse(roomId);
+  }
+
+  @Put(':roomId/response')
+  @UseGuards(RoomAccessGuard)
+  @ResponseMessage('Resposta atualizada')
+  updateResponse(
+    @Param('roomId') roomId: string,
+    @Body({ schema: roomResponseSchema }) response: RoomResponse,
+  ) {
+    return this.rooms.updateResponse(roomId, response);
   }
 }

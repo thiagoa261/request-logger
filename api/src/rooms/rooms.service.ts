@@ -5,12 +5,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { HeaderPair, Room } from '../database/schema.js';
+import type { Room } from '../database/schema.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { RoomTokensService } from './room-tokens.service.js';
 import { ROOM_CLOSED, type RoomClosedEvent } from './rooms.events.js';
 import { RoomsRepository } from './rooms.repository.js';
-import type { CreateRoomInput } from './rooms.schemas.js';
+import type { CreateRoomInput, RoomResponse } from './rooms.schemas.js';
 
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const ID_LENGTH = 16;
@@ -21,12 +21,6 @@ export interface RoomView {
   isPrivate: boolean;
   createdAt: Date;
   expiresAt: Date;
-}
-
-export interface RoomResponse {
-  status: number;
-  headers: HeaderPair[];
-  body: string;
 }
 
 const DEFAULT_RESPONSE: RoomResponse = {
@@ -106,6 +100,14 @@ export class RoomsService {
 
   async getResponse(roomId: string): Promise<RoomResponse> {
     return this.toResponse(await this.findActive(roomId));
+  }
+
+  async updateResponse(
+    roomId: string,
+    response: RoomResponse,
+  ): Promise<RoomResponse> {
+    await this.repository.updateResponse(roomId, response);
+    return response;
   }
 
   async remove(roomId: string): Promise<void> {

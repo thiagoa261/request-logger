@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, gt } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { type NewRoom, type Room, rooms } from '../database/schema.js';
+import type { RoomResponse } from './rooms.schemas.js';
 
 @Injectable()
 export class RoomsRepository {
@@ -19,6 +20,17 @@ export class RoomsRepository {
       .from(rooms)
       .where(and(eq(rooms.id, id), gt(rooms.expiresAt, new Date())));
     return room;
+  }
+
+  async updateResponse(id: string, response: RoomResponse): Promise<void> {
+    await this.db
+      .update(rooms)
+      .set({
+        responseStatus: response.status,
+        responseHeaders: response.headers,
+        responseBody: response.body,
+      })
+      .where(eq(rooms.id, id));
   }
 
   async remove(id: string): Promise<void> {
