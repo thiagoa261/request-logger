@@ -2,8 +2,12 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    'nuxt-monaco-editor'
   ],
+
+  // O conteúdo depende de tokens que só existem na memória do navegador.
+  ssr: false,
 
   devtools: {
     enabled: true
@@ -21,8 +25,10 @@ export default defineNuxtConfig({
     }
   },
 
-  routeRules: {
-    '/': { prerender: true }
+  runtimeConfig: {
+    public: {
+      apiBase: ''
+    }
   },
 
   compatibilityDate: '2026-06-30',

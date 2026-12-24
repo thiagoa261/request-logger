@@ -2,58 +2,62 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: 'Public Sans', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-
-  --color-green-50: #EFFDF5;
-  --color-green-100: #D9FBE8;
-  --color-green-200: #B3F5D1;
-  --color-green-300: #75EDAE;
-  --color-green-400: #00DC82;
-  --color-green-500: #00C16A;
-  --color-green-600: #00A155;
-  --color-green-700: #007F45;
-  --color-green-800: #016538;
-  --color-green-900: #0A5331;
-  --color-green-950: #052E16;
+  --font-sans: 'Geist', sans-serif;
+  --font-mono: 'Geist Mono', monospace;
 }
 
 @layer theme {
   :root,
   .light {
-    --ui-container: 80rem;
+    --ui-container: 72rem;
 
-    --ui-text-dimmed: var(--ui-color-neutral-500);
-    --ui-text-muted: var(--ui-color-neutral-600);
-    --ui-text-highlighted: var(--ui-color-neutral-950);
-    --ui-border-muted: color-mix(in oklab, var(--ui-color-neutral-100), var(--ui-color-neutral-200));
+    --ui-bg: #ffffff;
+    --ui-bg-muted: #f2f4f7;
+    --ui-bg-elevated: #e9ecf0;
 
-    --code-keyword: #7C3AED;
-    --code-function: #2563EB;
-    --code-attribute: #BE185D;
-    --code-string: var(--ui-color-neutral-700);
-    --code-highlight: color-mix(in oklab, var(--ui-color-neutral-950) 4%, transparent);
+    --ui-border: #e2e5e9;
+    --ui-border-muted: #eceef1;
+    --ui-border-accented: #cdd2d8;
 
-    --file-typescript: #2563EB;
-    --file-vue: #15803D;
+    --ui-text-dimmed: #646a72;
+    --ui-text-muted: #5b6169;
+    --ui-text-toned: #3d4248;
+    --ui-text: #1f2226;
+    --ui-text-highlighted: #0a0a0a;
   }
 
   .dark {
-    --ui-bg: var(--ui-color-neutral-950);
-    --ui-bg-muted: color-mix(in oklab, var(--ui-color-neutral-950), var(--ui-color-neutral-900));
+    --ui-bg: #161616;
+    --ui-bg-muted: #0c0c0c;
+    --ui-bg-elevated: #262626;
 
-    --ui-text-dimmed: color-mix(in oklab, var(--ui-color-neutral-400), var(--ui-color-neutral-500));
-    --ui-text-muted: var(--ui-color-neutral-400);
-    --ui-text-highlighted: var(--ui-color-neutral-50);
-    --ui-border-muted: color-mix(in oklab, var(--ui-color-neutral-900), var(--ui-color-neutral-800));
+    --ui-border: #2a2a2a;
+    --ui-border-muted: #222222;
+    --ui-border-accented: #444444;
 
-    --code-keyword: #C4B5FD;
-    --code-function: #93C5FD;
-    --code-attribute: #F9A8D4;
-    --code-string: var(--ui-color-neutral-300);
-    --code-highlight: rgb(255 255 255 / 4%);
+    --ui-text-dimmed: #9a9a9a;
+    --ui-text-muted: #a8a8a8;
+    --ui-text-toned: #c8c8c8;
+    --ui-text: #e4e4e4;
+    --ui-text-highlighted: #ffffff;
+  }
+}
 
-    --file-typescript: #60A5FA;
-    --file-vue: #4ADE80;
+/* Fora de camada para prevalecer sobre as cores que o Nuxt UI injeta. */
+:root {
+  --ui-primary: #141414;
+  --ui-info: #1d5fbf;
+  --ui-error: #c4242a;
+}
+
+.dark {
+  --ui-primary: #ffffff;
+  --ui-info: #7fb0f5;
+  --ui-error: #f0798c;
+}
+
+@layer base {
+  body {
+    background-color: var(--ui-bg-muted);
   }
 }

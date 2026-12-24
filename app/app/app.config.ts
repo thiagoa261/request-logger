@@ -1,8 +1,10 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'green',
-      neutral: 'zinc'
+      primary: 'neutral',
+      neutral: 'neutral',
+      info: 'blue',
+      error: 'red'
     }
   }
 })
