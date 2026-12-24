@@ -1,5 +1,5 @@
-export const ROOM_CLOSED = 'room.closed';
+export const ROOM_CLOSED = "room.closed";
 
 export interface RoomClosedEvent {
-  roomId: string;
+	roomId: string;
 }

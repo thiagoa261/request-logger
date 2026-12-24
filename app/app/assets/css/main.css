@@ -2,62 +2,62 @@
 @import "@nuxt/ui";
 
 @theme static {
-  --font-sans: 'Geist', sans-serif;
-  --font-mono: 'Geist Mono', monospace;
+	--font-sans: "Geist", sans-serif;
+	--font-mono: "Geist Mono", monospace;
 }
 
 @layer theme {
-  :root,
-  .light {
-    --ui-container: 72rem;
+	:root,
+	.light {
+		--ui-container: 72rem;
 
-    --ui-bg: #ffffff;
-    --ui-bg-muted: #f2f4f7;
-    --ui-bg-elevated: #e9ecf0;
+		--ui-bg: #ffffff;
+		--ui-bg-muted: #f2f4f7;
+		--ui-bg-elevated: #e9ecf0;
 
-    --ui-border: #e2e5e9;
-    --ui-border-muted: #eceef1;
-    --ui-border-accented: #cdd2d8;
+		--ui-border: #e2e5e9;
+		--ui-border-muted: #eceef1;
+		--ui-border-accented: #cdd2d8;
 
-    --ui-text-dimmed: #646a72;
-    --ui-text-muted: #5b6169;
-    --ui-text-toned: #3d4248;
-    --ui-text: #1f2226;
-    --ui-text-highlighted: #0a0a0a;
-  }
+		--ui-text-dimmed: #646a72;
+		--ui-text-muted: #5b6169;
+		--ui-text-toned: #3d4248;
+		--ui-text: #1f2226;
+		--ui-text-highlighted: #0a0a0a;
+	}
 
-  .dark {
-    --ui-bg: #161616;
-    --ui-bg-muted: #0c0c0c;
-    --ui-bg-elevated: #262626;
+	.dark {
+		--ui-bg: #161616;
+		--ui-bg-muted: #0c0c0c;
+		--ui-bg-elevated: #262626;
 
-    --ui-border: #2a2a2a;
-    --ui-border-muted: #222222;
-    --ui-border-accented: #444444;
+		--ui-border: #2a2a2a;
+		--ui-border-muted: #222222;
+		--ui-border-accented: #444444;
 
-    --ui-text-dimmed: #9a9a9a;
-    --ui-text-muted: #a8a8a8;
-    --ui-text-toned: #c8c8c8;
-    --ui-text: #e4e4e4;
-    --ui-text-highlighted: #ffffff;
-  }
+		--ui-text-dimmed: #9a9a9a;
+		--ui-text-muted: #a8a8a8;
+		--ui-text-toned: #c8c8c8;
+		--ui-text: #e4e4e4;
+		--ui-text-highlighted: #ffffff;
+	}
 }
 
 /* Fora de camada para prevalecer sobre as cores que o Nuxt UI injeta. */
 :root {
-  --ui-primary: #141414;
-  --ui-info: #1d5fbf;
-  --ui-error: #c4242a;
+	--ui-primary: #141414;
+	--ui-info: #1d5fbf;
+	--ui-error: #c4242a;
 }
 
 .dark {
-  --ui-primary: #ffffff;
-  --ui-info: #7fb0f5;
-  --ui-error: #f0798c;
+	--ui-primary: #ffffff;
+	--ui-info: #7fb0f5;
+	--ui-error: #f0798c;
 }
 
 @layer base {
-  body {
-    background-color: var(--ui-bg-muted);
-  }
+	body {
+		background-color: var(--ui-bg-muted);
+	}
 }
