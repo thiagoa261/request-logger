@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { DrizzleModule } from '@nestjs/drizzle';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule, minutes } from '@nestjs/throttler';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { type Env, validateEnv } from './config/env.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -15,8 +20,20 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'api',
     }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+    DrizzleModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        drizzle,
+        connection: config.get('DATABASE_URL', { infer: true }),
+      }),
+    }),
+    EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: minutes(1), limit: 300 }],
+      errorMessage: 'Muitas requisições. Tente de novo em instantes.',
+    }),
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
