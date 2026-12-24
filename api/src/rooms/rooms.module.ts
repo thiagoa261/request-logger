@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import type { Env } from '../config/env.js';
 import { RoomAccessGuard } from './room-access.guard.js';
 import { RoomTokensService } from './room-tokens.service.js';
+import { RoomsCleanupService } from './rooms-cleanup.service.js';
 import { RoomsController } from './rooms.controller.js';
 import { RoomsRepository } from './rooms.repository.js';
 import { RoomsService } from './rooms.service.js';
@@ -21,6 +22,7 @@ import { RoomsService } from './rooms.service.js';
   providers: [
     RoomsService,
     RoomsRepository,
+    RoomsCleanupService,
     RoomTokensService,
     RoomAccessGuard,
   ],

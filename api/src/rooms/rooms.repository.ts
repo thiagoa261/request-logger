@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { type NewRoom, type Room, rooms } from '../database/schema.js';
 import type { RoomResponse } from './rooms.schemas.js';
@@ -31,6 +31,14 @@ export class RoomsRepository {
         responseBody: response.body,
       })
       .where(eq(rooms.id, id));
+  }
+
+  async removeExpired(): Promise<string[]> {
+    const removed = await this.db
+      .delete(rooms)
+      .where(lte(rooms.expiresAt, new Date()))
+      .returning({ id: rooms.id });
+    return removed.map(({ id }) => id);
   }
 
   async remove(id: string): Promise<void> {

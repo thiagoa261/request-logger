@@ -8,6 +8,7 @@ import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { CaptureModule } from './capture/capture.module.js';
 import { type Env, validateEnv } from './config/env.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { RequestsModule } from './requests/requests.module.js';
 import { RoomsModule } from './rooms/rooms.module.js';
 
@@ -46,6 +47,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RoomsModule,
     RequestsModule,
     CaptureModule,
+    RealtimeModule,
   ],
 })
 export class AppModule {}
