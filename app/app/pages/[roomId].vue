@@ -14,7 +14,7 @@ load();
 			</NuxtLink>
 			<UColorModeButton />
 		</header>
-		<main class="flex flex-1 justify-center px-4 pt-[14vh]">
+		<main class="flex flex-1 items-start justify-center px-4 pt-[14vh]">
 			<p v-if="state === 'loading'" role="status" class="text-sm text-muted">Abrindo a sala</p>
 			<RoomPasswordForm v-else-if="state === 'locked'" :unlock="unlock" />
 			<section v-else-if="state === 'closed'" class="w-full max-w-sm">
